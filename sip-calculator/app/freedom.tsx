@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, Pressable, Switch, ActivityIndicator } from 're
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/components/ui/Screen';
+import { ResultBanner } from '@/lib/ads/ResultBanner';
+import { useInterstitial } from '@/lib/ads/useInterstitial';
 import { colors } from '@/components/ui/theme';
 import { BallGrid, type PartialBall } from '@/components/jar/BallGrid';
 import { CustomValueKeypad } from '@/components/ui/CustomValueKeypad';
@@ -138,6 +140,7 @@ function FreedomScreenContent() {
   const [shareTab, setShareTab] = useState<'percent' | 'duration'>('percent');
 
   const insets = useSafeAreaInsets();
+  const { maybeShow } = useInterstitial();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inflationPct = inflationOn ? INFLATION_PCT : 0;
 
@@ -224,6 +227,7 @@ function FreedomScreenContent() {
     stopPlayback();
     setCurrentYear(totalYears);
     setPhase('result');
+    maybeShow();
   };
   const animationDone = safeYear >= totalYears;
 
@@ -545,83 +549,86 @@ function FreedomScreenContent() {
 
   // ---------------- RESULT ----------------
   return (
-    <Screen>
-      <View style={styles.headerRow}>
-        <Pressable style={styles.iconButton} onPress={() => router.replace('/')} hitSlop={10}>
-          <Text style={styles.iconText}>✕</Text>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.subtitle}>
-            {formatCompactINR(corpus)} saved · {ratePct}% · {inflationPct}% inflation{age != null ? ` · age ${age}` : ''}
-          </Text>
-        </View>
-        <Pressable style={styles.iconButton} onPress={goSetup} hitSlop={10}>
-          <Text style={styles.iconText}>✎</Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.heroEyebrow}>If you stop working today, your money lasts</Text>
-      <Text style={styles.heroValue}>{lastsForever ? 'Forever 🎉' : `${sim.years} yrs ${sim.months} mo`}</Text>
-      {!lastsForever && (
-        <Text style={styles.heroSubtext}>Runs out around{runOutAge != null ? ` age ${runOutAge}` : ` year ${sim.years}`}</Text>
-      )}
-
-      <View style={styles.meterHeaderRow}>
-        <Text style={styles.meterLabel}>Freedom Meter</Text>
-        <Text style={styles.meterPct}>{meterPct}%</Text>
-      </View>
-      <View style={styles.meterTrack}>
-        <View style={[styles.meterFill, { width: `${meterPct}%` }]} />
-      </View>
-      <Text style={styles.meterSub}>
-        You have {formatCompactINR(corpus)} · Free forever at {Number.isFinite(foreverTarget) ? formatCompactINR(foreverTarget) : '∞'}
-      </Text>
-
-      <View style={styles.card}>
-        <Text style={styles.cardLabel}>Try spending less</Text>
-        <Text style={styles.trySpendingValue}>{formatINR(tryExpense)}<Text style={styles.summaryUnit}>/mo</Text></Text>
-        <View style={styles.stepperRow}>
-          <Pressable style={styles.stepperButton} onPress={() => setTryExpense((v) => Math.max(1000, v - 500))}>
-            <Text style={styles.stepperText}>−</Text>
+    <View style={styles.flexScreen}>
+      <Screen>
+        <View style={styles.headerRow}>
+          <Pressable style={styles.iconButton} onPress={() => router.replace('/')} hitSlop={10}>
+            <Text style={styles.iconText}>✕</Text>
           </Pressable>
-          <Pressable style={styles.bankEmiChip} onPress={() => setTryExpense(monthlyExpense)}>
-            <Text style={styles.bankEmiChipText}>Now</Text>
-          </Pressable>
-          <Pressable style={styles.stepperButton} onPress={() => setTryExpense((v) => v + 500)}>
-            <Text style={styles.stepperText}>+</Text>
-          </Pressable>
-        </View>
-        <View style={styles.chipRow}>
-          {[0.1, 0.2, 0.3].map((pct) => (
-            <Pressable key={pct} style={styles.chip} onPress={() => setTryExpense(Math.round(monthlyExpense * (1 - pct)))}>
-              <Text style={styles.chipText}>-{pct * 100}%</Text>
-            </Pressable>
-          ))}
-        </View>
-        {tryExpense !== monthlyExpense && (
-          <View style={styles.bigEmiResultRow}>
-            <Text style={styles.bigEmiResultText}>
-              → lasts {trySim.monthsSurvived == null ? 'forever' : `${trySim.years}y ${trySim.months}m`}
+          <View style={{ flex: 1 }}>
+            <Text style={styles.subtitle}>
+              {formatCompactINR(corpus)} saved · {ratePct}% · {inflationPct}% inflation{age != null ? ` · age ${age}` : ''}
             </Text>
           </View>
+          <Pressable style={styles.iconButton} onPress={goSetup} hitSlop={10}>
+            <Text style={styles.iconText}>✎</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.heroEyebrow}>If you stop working today, your money lasts</Text>
+        <Text style={styles.heroValue}>{lastsForever ? 'Forever 🎉' : `${sim.years} yrs ${sim.months} mo`}</Text>
+        {!lastsForever && (
+          <Text style={styles.heroSubtext}>Runs out around{runOutAge != null ? ` age ${runOutAge}` : ` year ${sim.years}`}</Text>
         )}
-      </View>
 
-      <Pressable style={styles.planLink} onPress={() => setPhase('closegap')}>
-        <Text style={styles.planLinkText}>Close the gap · Find the SIP that makes you free</Text>
-      </Pressable>
+        <View style={styles.meterHeaderRow}>
+          <Text style={styles.meterLabel}>Freedom Meter</Text>
+          <Text style={styles.meterPct}>{meterPct}%</Text>
+        </View>
+        <View style={styles.meterTrack}>
+          <View style={[styles.meterFill, { width: `${meterPct}%` }]} />
+        </View>
+        <Text style={styles.meterSub}>
+          You have {formatCompactINR(corpus)} · Free forever at {Number.isFinite(foreverTarget) ? formatCompactINR(foreverTarget) : '∞'}
+        </Text>
 
-      <View style={styles.bottomActionsRow}>
-        <Pressable style={styles.secondaryButton} onPress={skipToEnd}>
-          <Text style={styles.secondaryButtonText}>Explore years</Text>
+        <View style={styles.card}>
+          <Text style={styles.cardLabel}>Try spending less</Text>
+          <Text style={styles.trySpendingValue}>{formatINR(tryExpense)}<Text style={styles.summaryUnit}>/mo</Text></Text>
+          <View style={styles.stepperRow}>
+            <Pressable style={styles.stepperButton} onPress={() => setTryExpense((v) => Math.max(1000, v - 500))}>
+              <Text style={styles.stepperText}>−</Text>
+            </Pressable>
+            <Pressable style={styles.bankEmiChip} onPress={() => setTryExpense(monthlyExpense)}>
+              <Text style={styles.bankEmiChipText}>Now</Text>
+            </Pressable>
+            <Pressable style={styles.stepperButton} onPress={() => setTryExpense((v) => v + 500)}>
+              <Text style={styles.stepperText}>+</Text>
+            </Pressable>
+          </View>
+          <View style={styles.chipRow}>
+            {[0.1, 0.2, 0.3].map((pct) => (
+              <Pressable key={pct} style={styles.chip} onPress={() => setTryExpense(Math.round(monthlyExpense * (1 - pct)))}>
+                <Text style={styles.chipText}>-{pct * 100}%</Text>
+              </Pressable>
+            ))}
+          </View>
+          {tryExpense !== monthlyExpense && (
+            <View style={styles.bigEmiResultRow}>
+              <Text style={styles.bigEmiResultText}>
+                → lasts {trySim.monthsSurvived == null ? 'forever' : `${trySim.years}y ${trySim.months}m`}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        <Pressable style={styles.planLink} onPress={() => setPhase('closegap')}>
+          <Text style={styles.planLinkText}>Close the gap · Find the SIP that makes you free</Text>
         </Pressable>
-        <Pressable style={styles.ctaButtonSmall} onPress={() => setPhase('share')}>
-          <Text style={styles.ctaButtonSmallText}>⬆ Share</Text>
-        </Pressable>
-      </View>
 
-      <Text style={styles.disclaimer}>Assumes steady returns and inflation. Real markets go up and down.</Text>
-    </Screen>
+        <View style={styles.bottomActionsRow}>
+          <Pressable style={styles.secondaryButton} onPress={skipToEnd}>
+            <Text style={styles.secondaryButtonText}>Explore years</Text>
+          </Pressable>
+          <Pressable style={styles.ctaButtonSmall} onPress={() => setPhase('share')}>
+            <Text style={styles.ctaButtonSmallText}>⬆ Share</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.disclaimer}>Assumes steady returns and inflation. Real markets go up and down.</Text>
+      </Screen>
+      <ResultBanner />
+    </View>
   );
 }
 

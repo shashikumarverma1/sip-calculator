@@ -27,7 +27,10 @@
       },
       "env": {
         "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a",
-        "EXPO_PUBLIC_RC_IOS_KEY": "REPLACE_WITH_appl_KEY"
+        "EXPO_PUBLIC_RC_IOS_KEY": "REPLACE_WITH_appl_KEY",
+        "ADMOB_APP_ID": "ca-app-pub-1033254900945361~6668995799",
+        "EXPO_PUBLIC_ADMOB_BANNER_ID": "ca-app-pub-1033254900945361/7892392213",
+        "EXPO_PUBLIC_ADMOB_INTERSTITIAL_ID": "ca-app-pub-1033254900945361/5052661790"
       }
     }
   },

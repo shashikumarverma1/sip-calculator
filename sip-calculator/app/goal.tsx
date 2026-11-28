@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 import { useProGate } from '@/lib/subscription/useProGate';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/components/ui/Screen';
+import { ResultBanner } from '@/lib/ads/ResultBanner';
+import { useInterstitial } from '@/lib/ads/useInterstitial';
 import { colors } from '@/components/ui/theme';
 import { BallGrid } from '@/components/jar/BallGrid';
 import { CustomValueKeypad } from '@/components/ui/CustomValueKeypad';
@@ -92,6 +94,7 @@ export default function GoalScreen() {
   const [customField, setCustomField] = useState<CustomField>(null);
 
   const insets = useSafeAreaInsets();
+  const { maybeShow } = useInterstitial();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { goals, addGoal, markMonthDone } = useGoalsStore();
 
@@ -176,6 +179,7 @@ export default function GoalScreen() {
     stopPlayback();
     setCurrentYear(years);
     setPhase('result');
+    maybeShow();
   };
   const animationDone = safeYear >= years;
 
@@ -501,74 +505,77 @@ export default function GoalScreen() {
   // ---------------- RESULT ----------------
   const targetYear = CURRENT_YEAR + years;
   return (
-    <Screen>
-      <View style={styles.headerRow}>
-        <Pressable style={styles.iconButton} onPress={() => router.replace('/')} hitSlop={10}>
-          <Text style={styles.iconText}>✕</Text>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.subtitle}>{preset.icon} {goalName} · {targetYear}</Text>
-        </View>
-        <Pressable style={styles.iconButton} onPress={goConfigure} hitSlop={10}>
-          <Text style={styles.iconText}>✎</Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.heroEyebrow}>To have {formatCompactINR(inflatedCost)} by {targetYear}, put</Text>
-      <Text style={styles.heroValue}>{formatINR(Math.round(monthlyForPlan))}</Text>
-      <Text style={styles.heroSubtext}>every month for {years} years</Text>
-
-      <View style={styles.sideBySideRow}>
-        <Pressable style={[styles.stepUpTab, stepUp === 'flat' && styles.stepUpTabActive]} onPress={() => setStepUp('flat')}>
-          <Text style={[styles.stepUpTabText, stepUp === 'flat' && styles.stepUpTabTextActive]}>Same every year</Text>
-        </Pressable>
-        <Pressable style={[styles.stepUpTab, stepUp === 'stepup' && styles.stepUpTabActive]} onPress={() => setStepUp('stepup')}>
-          <Text style={[styles.stepUpTabText, stepUp === 'stepup' && styles.stepUpTabTextActive]}>Grow it 10% yearly</Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.sectionLabel}>Too much? Give it more time</Text>
-      <View style={styles.chipRow}>
-        {DURATION_PRESETS.map((y) => (
-          <Pressable key={y} style={[styles.chip, (exploreYears ?? years) === y && styles.chipActive]} onPress={() => setExploreYears(y)}>
-            <Text style={[styles.chipText, (exploreYears ?? years) === y && styles.chipTextActive]}>{y}yrs</Text>
+    <View style={styles.flexScreen}>
+      <Screen>
+        <View style={styles.headerRow}>
+          <Pressable style={styles.iconButton} onPress={() => router.replace('/')} hitSlop={10}>
+            <Text style={styles.iconText}>✕</Text>
           </Pressable>
-        ))}
-      </View>
-
-      <View style={styles.statsRow}>
-        <View>
-          <Text style={styles.statLabel}>You will put in</Text>
-          <Text style={styles.statValue}>{formatCompactINR(monthlyForPlan * effectiveYears * 12 + alreadySaved)}</Text>
-        </View>
-        <View>
-          <Text style={styles.statLabel}>Jar grows by</Text>
-          <Text style={styles.statValue}>{formatCompactINR(Math.max(inflatedCost - (monthlyForPlan * effectiveYears * 12 + alreadySaved), 0))}</Text>
-        </View>
-        <View>
-          <Text style={styles.statLabel}>Price then ({INFLATION_PCT}% inflation)</Text>
-          <Text style={styles.statValue}>{formatCompactINR(inflatedCost)}</Text>
-        </View>
-      </View>
-
-      <Pressable style={styles.saveTrackRow} onPress={() => requirePro('Save & track goals', saveAndTrack)}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.saveTrackTitle}>Save & track this goal</Text>
-          <Text style={styles.saveTrackSubtitle}>Tick each month's SIP and watch the jar fill</Text>
-        </View>
-        {locked && (
-          <View style={styles.proBadgeSmall}>
-            <Text style={styles.proBadgeSmallText}>PRO</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.subtitle}>{preset.icon} {goalName} · {targetYear}</Text>
           </View>
-        )}
-      </Pressable>
+          <Pressable style={styles.iconButton} onPress={goConfigure} hitSlop={10}>
+            <Text style={styles.iconText}>✎</Text>
+          </Pressable>
+        </View>
 
-      <Pressable style={styles.ctaButton} onPress={() => router.push('/sip')}>
-        <Text style={styles.ctaButtonText}>Start this SIP jar →</Text>
-      </Pressable>
+        <Text style={styles.heroEyebrow}>To have {formatCompactINR(inflatedCost)} by {targetYear}, put</Text>
+        <Text style={styles.heroValue}>{formatINR(Math.round(monthlyForPlan))}</Text>
+        <Text style={styles.heroSubtext}>every month for {years} years</Text>
 
-      <Text style={styles.disclaimer}>Assumes {ratePct}% yearly return. Markets go up and down. Not financial advice.</Text>
-    </Screen>
+        <View style={styles.sideBySideRow}>
+          <Pressable style={[styles.stepUpTab, stepUp === 'flat' && styles.stepUpTabActive]} onPress={() => setStepUp('flat')}>
+            <Text style={[styles.stepUpTabText, stepUp === 'flat' && styles.stepUpTabTextActive]}>Same every year</Text>
+          </Pressable>
+          <Pressable style={[styles.stepUpTab, stepUp === 'stepup' && styles.stepUpTabActive]} onPress={() => setStepUp('stepup')}>
+            <Text style={[styles.stepUpTabText, stepUp === 'stepup' && styles.stepUpTabTextActive]}>Grow it 10% yearly</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.sectionLabel}>Too much? Give it more time</Text>
+        <View style={styles.chipRow}>
+          {DURATION_PRESETS.map((y) => (
+            <Pressable key={y} style={[styles.chip, (exploreYears ?? years) === y && styles.chipActive]} onPress={() => setExploreYears(y)}>
+              <Text style={[styles.chipText, (exploreYears ?? years) === y && styles.chipTextActive]}>{y}yrs</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <View style={styles.statsRow}>
+          <View>
+            <Text style={styles.statLabel}>You will put in</Text>
+            <Text style={styles.statValue}>{formatCompactINR(monthlyForPlan * effectiveYears * 12 + alreadySaved)}</Text>
+          </View>
+          <View>
+            <Text style={styles.statLabel}>Jar grows by</Text>
+            <Text style={styles.statValue}>{formatCompactINR(Math.max(inflatedCost - (monthlyForPlan * effectiveYears * 12 + alreadySaved), 0))}</Text>
+          </View>
+          <View>
+            <Text style={styles.statLabel}>Price then ({INFLATION_PCT}% inflation)</Text>
+            <Text style={styles.statValue}>{formatCompactINR(inflatedCost)}</Text>
+          </View>
+        </View>
+
+        <Pressable style={styles.saveTrackRow} onPress={() => requirePro('Save & track goals', saveAndTrack)}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.saveTrackTitle}>Save & track this goal</Text>
+            <Text style={styles.saveTrackSubtitle}>Tick each month's SIP and watch the jar fill</Text>
+          </View>
+          {locked && (
+            <View style={styles.proBadgeSmall}>
+              <Text style={styles.proBadgeSmallText}>PRO</Text>
+            </View>
+          )}
+        </Pressable>
+
+        <Pressable style={styles.ctaButton} onPress={() => router.push('/sip')}>
+          <Text style={styles.ctaButtonText}>Start this SIP jar →</Text>
+        </Pressable>
+
+        <Text style={styles.disclaimer}>Assumes {ratePct}% yearly return. Markets go up and down. Not financial advice.</Text>
+      </Screen>
+      <ResultBanner />
+    </View>
   );
 }
 

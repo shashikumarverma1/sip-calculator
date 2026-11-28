@@ -1,9 +1,15 @@
+import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SubscriptionProvider } from '@/lib/subscription/SubscriptionContext';
+import { initAds } from '@/lib/ads/initAds';
 
 export default function RootLayout() {
+  useEffect(() => {
+    initAds();
+  }, []);
+
   return (
     <SafeAreaProvider>
       <SubscriptionProvider>

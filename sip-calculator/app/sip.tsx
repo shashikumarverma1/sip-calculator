@@ -5,6 +5,8 @@ import { router } from 'expo-router';
 import { useProGate, showComingSoon } from '@/lib/subscription/useProGate';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/components/ui/Screen';
+import { ResultBanner } from '@/lib/ads/ResultBanner';
+import { useInterstitial } from '@/lib/ads/useInterstitial';
 import { colors } from '@/components/ui/theme';
 import { BallGrid, TIER_LABEL, FAMILY_COLOR } from '@/components/jar/BallGrid';
 import { CustomValueKeypad } from '@/components/ui/CustomValueKeypad';
@@ -44,6 +46,7 @@ export default function SipScreen() {
   const [selectedBall, setSelectedBall] = useState<Ball | null>(null);
   const [customField, setCustomField] = useState<CustomField>(null);
   const insets = useSafeAreaInsets();
+  const { maybeShow } = useInterstitial();
   const [shareTheme, setShareTheme] = useState<'Night' | 'Gold vault' | 'Galaxy'>('Night');
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -118,6 +121,7 @@ export default function SipScreen() {
     stopPlayback();
     setCurrentYear(years);
     setPhase('result');
+    maybeShow();
   };
 
   const animationDone = currentYear >= years;
@@ -393,74 +397,77 @@ export default function SipScreen() {
 
   // ---------------- RESULT ----------------
   return (
-    <Screen>
-      <View style={styles.headerRow}>
-        <Pressable style={styles.iconButton} onPress={() => router.replace('/')} hitSlop={10}>
-          <Text style={styles.iconText}>✕</Text>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.subtitle}>{formatINR(monthly)} / mo · {ratePct}% · {years} yrs</Text>
+    <View style={styles.flexScreen}>
+      <Screen>
+        <View style={styles.headerRow}>
+          <Pressable style={styles.iconButton} onPress={() => router.replace('/')} hitSlop={10}>
+            <Text style={styles.iconText}>✕</Text>
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.subtitle}>{formatINR(monthly)} / mo · {ratePct}% · {years} yrs</Text>
+          </View>
+          <Pressable style={styles.iconButton} onPress={goSetup} hitSlop={10}>
+            <Text style={styles.iconText}>✎</Text>
+          </Pressable>
         </View>
-        <Pressable style={styles.iconButton} onPress={goSetup} hitSlop={10}>
-          <Text style={styles.iconText}>✎</Text>
-        </Pressable>
-      </View>
 
-      <Text style={styles.heroEyebrow}>In {years} years your jar holds 🎉</Text>
-      <Text style={styles.heroValue}>{formatINR(finalTotal)}</Text>
-      <Text style={styles.heroSubtext}>Your money grew {growthMultiple.toFixed(1)}×</Text>
+        <Text style={styles.heroEyebrow}>In {years} years your jar holds 🎉</Text>
+        <Text style={styles.heroValue}>{formatINR(finalTotal)}</Text>
+        <Text style={styles.heroSubtext}>Your money grew {growthMultiple.toFixed(1)}×</Text>
 
-      <View style={styles.jarWrap}>
-        <BallGrid
-          width={300}
-          height={240}
-          balls={finalJar.balls}
-          partials={finalPartials}
-          hint="Tap a ball"
-          onBallPress={(b) => setSelectedBall(b)}
-        />
-      </View>
-
-      <View style={styles.legendRow}>
-        <Legend color={colors.blue} label="You put in" value={formatINR(finalInvested)} />
-        <Legend color={colors.gold} label="Jar earned" value={formatINR(finalReturns)} />
-      </View>
-
-      <View style={styles.yearChartHeader}>
-        <Text style={styles.yearChartLabel}>Year by year</Text>
-        <Text style={styles.exploreLink}>Explore years →</Text>
-      </View>
-      <View style={styles.yearChart}>
-        {breakdown.map((row) => (
-          <View
-            key={row.year}
-            style={[styles.yearBar, { height: 8 + (row.total / finalTotal) * 50 }]}
+        <View style={styles.jarWrap}>
+          <BallGrid
+            width={300}
+            height={240}
+            balls={finalJar.balls}
+            partials={finalPartials}
+            hint="Tap a ball"
+            onBallPress={(b) => setSelectedBall(b)}
           />
-        ))}
-      </View>
+        </View>
 
-      <View style={styles.proActionsRow}>
-        <Pressable style={styles.proActionButton}>
-          <Text style={styles.proActionText}>💾 Save plan</Text>
+        <View style={styles.legendRow}>
+          <Legend color={colors.blue} label="You put in" value={formatINR(finalInvested)} />
+          <Legend color={colors.gold} label="Jar earned" value={formatINR(finalReturns)} />
+        </View>
+
+        <View style={styles.yearChartHeader}>
+          <Text style={styles.yearChartLabel}>Year by year</Text>
+          <Text style={styles.exploreLink}>Explore years →</Text>
+        </View>
+        <View style={styles.yearChart}>
+          {breakdown.map((row) => (
+            <View
+              key={row.year}
+              style={[styles.yearBar, { height: 8 + (row.total / finalTotal) * 50 }]}
+            />
+          ))}
+        </View>
+
+        <View style={styles.proActionsRow}>
+          <Pressable style={styles.proActionButton}>
+            <Text style={styles.proActionText}>💾 Save plan</Text>
+          </Pressable>
+          <Pressable style={styles.proActionButton} onPress={() => requirePro('SIP vs FD', () => router.push('/compare'))}>
+            <Text style={styles.proActionText}>⇄ vs FD{locked ? ' · PRO' : ''}</Text>
+          </Pressable>
+          <Pressable style={styles.proActionButton} onPress={() => requirePro('Step-up SIP', () => showComingSoon('Step-up SIP'))}>
+            <Text style={styles.proActionText}>📈 Step-up{locked ? ' · PRO' : ''}</Text>
+          </Pressable>
+        </View>
+
+        <Pressable style={styles.ctaButton} onPress={() => setPhase('share')}>
+          <Text style={styles.ctaButtonText}>⬆ Share my jar</Text>
         </Pressable>
-        <Pressable style={styles.proActionButton} onPress={() => requirePro('SIP vs FD', () => router.push('/compare'))}>
-          <Text style={styles.proActionText}>⇄ vs FD{locked ? ' · PRO' : ''}</Text>
-        </Pressable>
-        <Pressable style={styles.proActionButton} onPress={() => requirePro('Step-up SIP', () => showComingSoon('Step-up SIP'))}>
-          <Text style={styles.proActionText}>📈 Step-up{locked ? ' · PRO' : ''}</Text>
-        </Pressable>
-      </View>
 
-      <Pressable style={styles.ctaButton} onPress={() => setPhase('share')}>
-        <Text style={styles.ctaButtonText}>⬆ Share my jar</Text>
-      </Pressable>
+        <Text style={styles.disclaimer}>Returns are assumed for illustration and are not guaranteed. Not financial advice.</Text>
 
-      <Text style={styles.disclaimer}>Returns are assumed for illustration and are not guaranteed. Not financial advice.</Text>
-
-      {selectedBall != null && (
-        <BallDetail ball={selectedBall} total={finalTotal} onClose={() => setSelectedBall(null)} />
-      )}
-    </Screen>
+        {selectedBall != null && (
+          <BallDetail ball={selectedBall} total={finalTotal} onClose={() => setSelectedBall(null)} />
+        )}
+      </Screen>
+      <ResultBanner />
+    </View>
   );
 }
 

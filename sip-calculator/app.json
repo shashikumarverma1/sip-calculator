@@ -28,7 +28,7 @@
       "permissions": [
         "com.android.vending.BILLING"
       ],
-      "versionCode": 7,
+      "versionCode": 8,
       "blockedPermissions": [
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.BODY_SENSORS",
