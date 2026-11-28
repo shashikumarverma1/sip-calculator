@@ -5,6 +5,8 @@ import { router } from 'expo-router';
 import { useProGate, showComingSoon } from '@/lib/subscription/useProGate';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/components/ui/Screen';
+import { ResultBanner } from '@/lib/ads/ResultBanner';
+import { useInterstitial } from '@/lib/ads/useInterstitial';
 import { colors } from '@/components/ui/theme';
 import { BallGrid } from '@/components/jar/BallGrid';
 import { CustomValueKeypad } from '@/components/ui/CustomValueKeypad';
@@ -46,6 +48,7 @@ export default function LumpsumScreen() {
   const [shareTheme, setShareTheme] = useState<'Night' | 'Gold vault' | 'Galaxy'>('Night');
 
   const insets = useSafeAreaInsets();
+  const { maybeShow } = useInterstitial();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const yearly = useMemo(() => computeLumpsumYearly(principal, ratePct, years), [principal, ratePct, years]);
@@ -123,6 +126,7 @@ export default function LumpsumScreen() {
     stopPlayback();
     setCurrentYear(years);
     setPhase('result');
+    maybeShow();
   };
 
   const animationDone = currentYear >= years;
@@ -400,79 +404,82 @@ export default function LumpsumScreen() {
 
   // ---------------- RESULT ----------------
   return (
-    <Screen>
-      <View style={styles.headerRow}>
-        <Pressable style={styles.iconButton} onPress={() => router.replace('/')} hitSlop={10}>
-          <Text style={styles.iconText}>✕</Text>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.subtitle}>{formatINR(principal)} once · {ratePct}% · {years} yrs</Text>
-        </View>
-        <Pressable style={styles.iconButton} onPress={goSetup} hitSlop={10}>
-          <Text style={styles.iconText}>✎</Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.heroEyebrow}>Your one drop became 🎉</Text>
-      <Text style={styles.heroValue}>{formatINR(finalTotal)}</Text>
-      <Text style={styles.heroSubtext}>{growthMultiple.toFixed(1)}× your money — without adding a rupee</Text>
-
-      <View style={styles.jarWrap}>
-        <BallGrid width={300} height={240} balls={finalJar.balls} partials={finalPartials} />
-      </View>
-
-      <View style={styles.legendRow}>
-        <Legend color={colors.blue} label="Your drop" value={formatINR(finalInvested)} />
-        <Legend color={colors.gold} label="Grew" value={formatINR(finalReturns)} />
-      </View>
-
-      <View style={styles.yearChartHeader}>
-        <Text style={styles.yearChartLabel}>Growth curve</Text>
-        {doubleYear > 0 && <Text style={styles.exploreLink}>2× in year {doubleYear}</Text>}
-      </View>
-      <View style={styles.yearChart}>
-        {yearly.map((row, i) => (
-          <View key={i} style={[styles.yearBar, { height: 8 + (row.total / finalTotal) * 50 }]} />
-        ))}
-      </View>
-
-      <View style={styles.compareCard}>
-        <Text style={styles.compareEyebrow}>Same {formatCompactINR(principal)}, but as SIP of {formatINR(Math.round(monthlyEquiv))}/mo</Text>
-        <View style={styles.compareRow}>
-          <View>
-            <Text style={styles.compareLabel}>Lumpsum</Text>
-            <Text style={[styles.compareValue, lumpsumWins && styles.compareValueWinner]}>{formatCompactINR(finalTotal)}</Text>
+    <View style={styles.flexScreen}>
+      <Screen>
+        <View style={styles.headerRow}>
+          <Pressable style={styles.iconButton} onPress={() => router.replace('/')} hitSlop={10}>
+            <Text style={styles.iconText}>✕</Text>
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.subtitle}>{formatINR(principal)} once · {ratePct}% · {years} yrs</Text>
           </View>
-          <View>
-            <Text style={styles.compareLabel}>SIP</Text>
-            <Text style={[styles.compareValue, !lumpsumWins && styles.compareValueWinner]}>{formatCompactINR(sipEquivTotal)}</Text>
-          </View>
+          <Pressable style={styles.iconButton} onPress={goSetup} hitSlop={10}>
+            <Text style={styles.iconText}>✎</Text>
+          </Pressable>
         </View>
-        <Text style={styles.compareCaption}>
-          {lumpsumWins
-            ? 'Lumpsum wins when markets rise steadily. SIP spreads your entry and lowers timing risk.'
-            : 'SIP wins here — spreading your entry evens out a bumpier ride than one big drop.'}
-        </Text>
-      </View>
 
-      <View style={styles.proActionsRow}>
-        <Pressable style={styles.proActionButton}>
-          <Text style={styles.proActionText}>💾 Save plan</Text>
-        </Pressable>
-        <Pressable style={styles.proActionButton} onPress={() => requirePro('Lumpsum vs FD', () => router.push('/compare'))}>
-          <Text style={styles.proActionText}>⇄ vs FD{locked ? ' · PRO' : ''}</Text>
-        </Pressable>
-        <Pressable style={styles.proActionButton} onPress={() => requirePro('Yearly top-ups', () => showComingSoon('Yearly top-ups'))}>
-          <Text style={styles.proActionText}>➕ Top-ups{locked ? ' · PRO' : ''}</Text>
-        </Pressable>
-      </View>
+        <Text style={styles.heroEyebrow}>Your one drop became 🎉</Text>
+        <Text style={styles.heroValue}>{formatINR(finalTotal)}</Text>
+        <Text style={styles.heroSubtext}>{growthMultiple.toFixed(1)}× your money — without adding a rupee</Text>
 
-      <Pressable style={styles.ctaButton} onPress={() => setPhase('share')}>
-        <Text style={styles.ctaButtonText}>⬆ Share my jar</Text>
-      </Pressable>
+        <View style={styles.jarWrap}>
+          <BallGrid width={300} height={240} balls={finalJar.balls} partials={finalPartials} />
+        </View>
 
-      <Text style={styles.disclaimer}>Returns are assumed for illustration and are not guaranteed. Not financial advice.</Text>
-    </Screen>
+        <View style={styles.legendRow}>
+          <Legend color={colors.blue} label="Your drop" value={formatINR(finalInvested)} />
+          <Legend color={colors.gold} label="Grew" value={formatINR(finalReturns)} />
+        </View>
+
+        <View style={styles.yearChartHeader}>
+          <Text style={styles.yearChartLabel}>Growth curve</Text>
+          {doubleYear > 0 && <Text style={styles.exploreLink}>2× in year {doubleYear}</Text>}
+        </View>
+        <View style={styles.yearChart}>
+          {yearly.map((row, i) => (
+            <View key={i} style={[styles.yearBar, { height: 8 + (row.total / finalTotal) * 50 }]} />
+          ))}
+        </View>
+
+        <View style={styles.compareCard}>
+          <Text style={styles.compareEyebrow}>Same {formatCompactINR(principal)}, but as SIP of {formatINR(Math.round(monthlyEquiv))}/mo</Text>
+          <View style={styles.compareRow}>
+            <View>
+              <Text style={styles.compareLabel}>Lumpsum</Text>
+              <Text style={[styles.compareValue, lumpsumWins && styles.compareValueWinner]}>{formatCompactINR(finalTotal)}</Text>
+            </View>
+            <View>
+              <Text style={styles.compareLabel}>SIP</Text>
+              <Text style={[styles.compareValue, !lumpsumWins && styles.compareValueWinner]}>{formatCompactINR(sipEquivTotal)}</Text>
+            </View>
+          </View>
+          <Text style={styles.compareCaption}>
+            {lumpsumWins
+              ? 'Lumpsum wins when markets rise steadily. SIP spreads your entry and lowers timing risk.'
+              : 'SIP wins here — spreading your entry evens out a bumpier ride than one big drop.'}
+          </Text>
+        </View>
+
+        <View style={styles.proActionsRow}>
+          <Pressable style={styles.proActionButton}>
+            <Text style={styles.proActionText}>💾 Save plan</Text>
+          </Pressable>
+          <Pressable style={styles.proActionButton} onPress={() => requirePro('Lumpsum vs FD', () => router.push('/compare'))}>
+            <Text style={styles.proActionText}>⇄ vs FD{locked ? ' · PRO' : ''}</Text>
+          </Pressable>
+          <Pressable style={styles.proActionButton} onPress={() => requirePro('Yearly top-ups', () => showComingSoon('Yearly top-ups'))}>
+            <Text style={styles.proActionText}>➕ Top-ups{locked ? ' · PRO' : ''}</Text>
+          </Pressable>
+        </View>
+
+        <Pressable style={styles.ctaButton} onPress={() => setPhase('share')}>
+          <Text style={styles.ctaButtonText}>⬆ Share my jar</Text>
+        </Pressable>
+
+        <Text style={styles.disclaimer}>Returns are assumed for illustration and are not guaranteed. Not financial advice.</Text>
+      </Screen>
+      <ResultBanner />
+    </View>
   );
 }
 

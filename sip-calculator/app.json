@@ -2,7 +2,7 @@
   "expo": {
     "name": "JarUp (SIP/EMI Calculator)",
     "slug": "sip-calculator",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "scheme": "jarup",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -28,7 +28,7 @@
       "permissions": [
         "com.android.vending.BILLING"
       ],
-      "versionCode": 7,
+      "versionCode": 8,
       "blockedPermissions": [
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.BODY_SENSORS",
@@ -68,7 +68,8 @@
       "expo-status-bar",
       "expo-web-browser",
       "./plugins/withGradleMemory",
-      "./plugins/withRevenueCatPods"
+      "./plugins/withRevenueCatPods",
+      "./plugins/withWorkManagerProguard"
     ],
     "owner": "shashikumarverma"
   }

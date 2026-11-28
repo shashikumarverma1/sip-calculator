@@ -4,6 +4,8 @@ import Slider from '@react-native-community/slider';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/components/ui/Screen';
+import { ResultBanner } from '@/lib/ads/ResultBanner';
+import { useInterstitial } from '@/lib/ads/useInterstitial';
 import { colors } from '@/components/ui/theme';
 import { BallGrid } from '@/components/jar/BallGrid';
 import { CustomValueKeypad } from '@/components/ui/CustomValueKeypad';
@@ -171,6 +173,7 @@ export default function CompareScreen() {
   const [shareTheme, setShareTheme] = useState<'Night' | 'Gold vault' | 'Galaxy'>('Night');
 
   const insets = useSafeAreaInsets();
+  const { maybeShow } = useInterstitial();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const breakdownA = useMemo(() => computeSideYearly(race.kindA, monthly, years, rateA), [race.kindA, monthly, years, rateA]);
@@ -254,6 +257,7 @@ export default function CompareScreen() {
     stopPlayback();
     setCurrentYear(years);
     setPhase('result');
+    maybeShow();
   };
   const animationDone = safeYear >= years;
 
@@ -542,66 +546,69 @@ export default function CompareScreen() {
 
   // ---------------- RESULT ----------------
   return (
-    <Screen>
-      <View style={styles.headerRow}>
-        <Pressable style={styles.iconButton} onPress={() => router.replace('/')} hitSlop={10}>
-          <Text style={styles.iconText}>✕</Text>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.subtitle}>{race.labelA} {rateA}% vs {race.labelB} {rateB}%</Text>
-        </View>
-        <Pressable style={styles.iconButton} onPress={goConfigure} hitSlop={10}>
-          <Text style={styles.iconText}>✎</Text>
-        </Pressable>
-      </View>
-
-      <View style={styles.winnerRibbon}>
-        <Text style={styles.winnerRibbonText}>🏁 {winnerLabel} wins</Text>
-      </View>
-      <Text style={styles.heroValue}>+{formatCompactINR(gap)}</Text>
-      <Text style={styles.heroSubtext}>
-        more, from the same {formatCompactINR(winnerInvested)} in · {multiple.toFixed(1)}× the growth
-      </Text>
-
-      <View style={styles.sideBySideRow}>
-        <View style={[styles.resultCard, aWins && styles.resultCardWinner]}>
-          <Text style={styles.resultCardLabel}>{race.labelA} {rateA}%</Text>
-          <Text style={styles.resultCardValue}>{formatCompactINR(totalA)}</Text>
-          <Text style={styles.resultCardSub}>Growth {formatCompactINR(totalA - investedA)}</Text>
-        </View>
-        <View style={[styles.resultCard, !aWins && styles.resultCardWinner]}>
-          <Text style={styles.resultCardLabel}>{race.labelB} {rateB}%</Text>
-          <Text style={styles.resultCardValue}>{formatCompactINR(totalB)}</Text>
-          <Text style={styles.resultCardSub}>Growth {formatCompactINR(totalB - investedB)}</Text>
-        </View>
-      </View>
-
-      <Text style={styles.sectionLabel}>But also…</Text>
-      <View style={styles.factsTable}>
-        {race.facts.map(([label, a, b]) => (
-          <View key={label} style={styles.factsRow}>
-            <Text style={styles.factsLabel}>{label}</Text>
-            <Text style={styles.factsValue}>{a}</Text>
-            <Text style={styles.factsValue}>{b}</Text>
+    <View style={styles.flexScreen}>
+      <Screen>
+        <View style={styles.headerRow}>
+          <Pressable style={styles.iconButton} onPress={() => router.replace('/')} hitSlop={10}>
+            <Text style={styles.iconText}>✕</Text>
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.subtitle}>{race.labelA} {rateA}% vs {race.labelB} {rateB}%</Text>
           </View>
-        ))}
-      </View>
+          <Pressable style={styles.iconButton} onPress={goConfigure} hitSlop={10}>
+            <Text style={styles.iconText}>✎</Text>
+          </Pressable>
+        </View>
 
-      <View style={styles.bottomActionsRow}>
-        <Pressable style={styles.secondaryButton} onPress={() => setPhase('setup')}>
-          <Text style={styles.secondaryButtonText}>Another race</Text>
+        <View style={styles.winnerRibbon}>
+          <Text style={styles.winnerRibbonText}>🏁 {winnerLabel} wins</Text>
+        </View>
+        <Text style={styles.heroValue}>+{formatCompactINR(gap)}</Text>
+        <Text style={styles.heroSubtext}>
+          more, from the same {formatCompactINR(winnerInvested)} in · {multiple.toFixed(1)}× the growth
+        </Text>
+
+        <View style={styles.sideBySideRow}>
+          <View style={[styles.resultCard, aWins && styles.resultCardWinner]}>
+            <Text style={styles.resultCardLabel}>{race.labelA} {rateA}%</Text>
+            <Text style={styles.resultCardValue}>{formatCompactINR(totalA)}</Text>
+            <Text style={styles.resultCardSub}>Growth {formatCompactINR(totalA - investedA)}</Text>
+          </View>
+          <View style={[styles.resultCard, !aWins && styles.resultCardWinner]}>
+            <Text style={styles.resultCardLabel}>{race.labelB} {rateB}%</Text>
+            <Text style={styles.resultCardValue}>{formatCompactINR(totalB)}</Text>
+            <Text style={styles.resultCardSub}>Growth {formatCompactINR(totalB - investedB)}</Text>
+          </View>
+        </View>
+
+        <Text style={styles.sectionLabel}>But also…</Text>
+        <View style={styles.factsTable}>
+          {race.facts.map(([label, a, b]) => (
+            <View key={label} style={styles.factsRow}>
+              <Text style={styles.factsLabel}>{label}</Text>
+              <Text style={styles.factsValue}>{a}</Text>
+              <Text style={styles.factsValue}>{b}</Text>
+            </View>
+          ))}
+        </View>
+
+        <View style={styles.bottomActionsRow}>
+          <Pressable style={styles.secondaryButton} onPress={() => setPhase('setup')}>
+            <Text style={styles.secondaryButtonText}>Another race</Text>
+          </Pressable>
+          <Pressable style={styles.secondaryButton} onPress={() => router.push('/sip')}>
+            <Text style={styles.secondaryButtonText}>Plan this SIP</Text>
+          </Pressable>
+        </View>
+
+        <Pressable style={styles.ctaButton} onPress={() => setPhase('share')}>
+          <Text style={styles.ctaButtonText}>⬆ Share the race</Text>
         </Pressable>
-        <Pressable style={styles.secondaryButton} onPress={() => router.push('/sip')}>
-          <Text style={styles.secondaryButtonText}>Plan this SIP</Text>
-        </Pressable>
-      </View>
 
-      <Pressable style={styles.ctaButton} onPress={() => setPhase('share')}>
-        <Text style={styles.ctaButtonText}>⬆ Share the race</Text>
-      </Pressable>
-
-      <Text style={styles.disclaimer}>Market returns are not guaranteed. Results are before tax. Not financial advice.</Text>
-    </Screen>
+        <Text style={styles.disclaimer}>Market returns are not guaranteed. Results are before tax. Not financial advice.</Text>
+      </Screen>
+      <ResultBanner />
+    </View>
   );
 }
 

@@ -5,6 +5,8 @@ import { router } from 'expo-router';
 import { useProGate } from '@/lib/subscription/useProGate';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/components/ui/Screen';
+import { ResultBanner } from '@/lib/ads/ResultBanner';
+import { useInterstitial } from '@/lib/ads/useInterstitial';
 import { colors } from '@/components/ui/theme';
 import { BallGrid, type PartialBall } from '@/components/jar/BallGrid';
 import { CustomValueKeypad } from '@/components/ui/CustomValueKeypad';
@@ -105,6 +107,7 @@ export default function EmiScreen() {
   const [bigEmiExtra, setBigEmiExtra] = useState(0);
 
   const insets = useSafeAreaInsets();
+  const { maybeShow } = useInterstitial();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { emi, totalInterest, totalPayment } = useMemo(() => computeEMI(principal, ratePct, years), [principal, ratePct, years]);
@@ -196,6 +199,7 @@ export default function EmiScreen() {
     stopPlayback();
     setCurrentYear(years);
     setPhase('result');
+    maybeShow();
   };
   const animationDone = currentYear >= years;
 
@@ -561,96 +565,99 @@ export default function EmiScreen() {
   // ---------------- RESULT ----------------
   const finalSnap = snapshots[years];
   return (
-    <Screen>
-      <View style={styles.headerRow}>
-        <Pressable style={styles.iconButton} onPress={() => router.replace('/')} hitSlop={10}>
-          <Text style={styles.iconText}>✕</Text>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.subtitle}>{loanType} loan · {formatCompactINR(principal)} · {ratePct}% · {years}yrs</Text>
+    <View style={styles.flexScreen}>
+      <Screen>
+        <View style={styles.headerRow}>
+          <Pressable style={styles.iconButton} onPress={() => router.replace('/')} hitSlop={10}>
+            <Text style={styles.iconText}>✕</Text>
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.subtitle}>{loanType} loan · {formatCompactINR(principal)} · {ratePct}% · {years}yrs</Text>
+          </View>
+          <Pressable style={styles.iconButton} onPress={goSetup} hitSlop={10}>
+            <Text style={styles.iconText}>✎</Text>
+          </Pressable>
         </View>
-        <Pressable style={styles.iconButton} onPress={goSetup} hitSlop={10}>
-          <Text style={styles.iconText}>✎</Text>
-        </Pressable>
-      </View>
 
-      <Text style={styles.heroEyebrow}>You borrow {formatCompactINR(principal)} but pay back</Text>
-      <Text style={styles.heroValue}>{formatINR(totalPayment)}</Text>
-      <Text style={styles.heroSubtext}>
-        {formatCompactINR(totalInterest)} goes to the bank as interest · {multiplier.toFixed(2)}× the loan
-      </Text>
-
-      <View style={styles.splitHeaderRow}>
-        <Text style={styles.splitLabel}>Loan {loanPct}%</Text>
-        <Text style={styles.exploreLink}>Explore years →</Text>
-        <Text style={styles.splitLabel}>Interest {interestPct}%</Text>
-      </View>
-      <View style={styles.splitBar}>
-        <View style={[styles.splitBarLoan, { flex: Math.max(loanPct, 1) }]} />
-        <View style={[styles.splitBarInterest, { flex: Math.max(interestPct, 1) }]} />
-      </View>
-      <Text style={styles.bankEmiLabel}>Bank EMI {formatINR(emi)}</Text>
-
-      <View style={styles.jarWrap}>
-        <BallGrid width={300} height={240} balls={finalSnap.paidBalls} partials={finalSnap.paidPartials} />
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.cardLabel}>Try a bigger EMI</Text>
-        <Text style={styles.stepperValue}>{formatINR(bigEmi)}<Text style={styles.summaryUnit}>/mo</Text></Text>
-        <Text style={styles.bigEmiSubtitle}>
-          {bigEmiExtra === 0 ? 'Same as bank EMI' : `${formatINR(bigEmiExtra)} more than bank EMI`}
+        <Text style={styles.heroEyebrow}>You borrow {formatCompactINR(principal)} but pay back</Text>
+        <Text style={styles.heroValue}>{formatINR(totalPayment)}</Text>
+        <Text style={styles.heroSubtext}>
+          {formatCompactINR(totalInterest)} goes to the bank as interest · {multiplier.toFixed(2)}× the loan
         </Text>
 
-        <View style={styles.stepperRow}>
-          <Pressable style={styles.stepperButton} onPress={() => setBigEmiExtra((v) => Math.max(0, v - 1000))}>
-            <Text style={styles.stepperText}>−</Text>
-          </Pressable>
-          <Pressable style={styles.bankEmiChip} onPress={() => setBigEmiExtra(0)}>
-            <Text style={styles.bankEmiChipText}>Bank EMI</Text>
-          </Pressable>
-          <Pressable style={styles.stepperButton} onPress={() => setBigEmiExtra((v) => v + 1000)}>
-            <Text style={styles.stepperText}>+</Text>
-          </Pressable>
+        <View style={styles.splitHeaderRow}>
+          <Text style={styles.splitLabel}>Loan {loanPct}%</Text>
+          <Text style={styles.exploreLink}>Explore years →</Text>
+          <Text style={styles.splitLabel}>Interest {interestPct}%</Text>
+        </View>
+        <View style={styles.splitBar}>
+          <View style={[styles.splitBarLoan, { flex: Math.max(loanPct, 1) }]} />
+          <View style={[styles.splitBarInterest, { flex: Math.max(interestPct, 1) }]} />
+        </View>
+        <Text style={styles.bankEmiLabel}>Bank EMI {formatINR(emi)}</Text>
+
+        <View style={styles.jarWrap}>
+          <BallGrid width={300} height={240} balls={finalSnap.paidBalls} partials={finalSnap.paidPartials} />
         </View>
 
-        <View style={styles.chipRow}>
-          {[1000, 2000, 5000].map((v) => (
-            <Pressable key={v} style={styles.chip} onPress={() => setBigEmiExtra(v)}>
-              <Text style={styles.chipText}>+{formatCompactINR(v).replace('₹', '')}</Text>
+        <View style={styles.card}>
+          <Text style={styles.cardLabel}>Try a bigger EMI</Text>
+          <Text style={styles.stepperValue}>{formatINR(bigEmi)}<Text style={styles.summaryUnit}>/mo</Text></Text>
+          <Text style={styles.bigEmiSubtitle}>
+            {bigEmiExtra === 0 ? 'Same as bank EMI' : `${formatINR(bigEmiExtra)} more than bank EMI`}
+          </Text>
+
+          <View style={styles.stepperRow}>
+            <Pressable style={styles.stepperButton} onPress={() => setBigEmiExtra((v) => Math.max(0, v - 1000))}>
+              <Text style={styles.stepperText}>−</Text>
             </Pressable>
-          ))}
+            <Pressable style={styles.bankEmiChip} onPress={() => setBigEmiExtra(0)}>
+              <Text style={styles.bankEmiChipText}>Bank EMI</Text>
+            </Pressable>
+            <Pressable style={styles.stepperButton} onPress={() => setBigEmiExtra((v) => v + 1000)}>
+              <Text style={styles.stepperText}>+</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.chipRow}>
+            {[1000, 2000, 5000].map((v) => (
+              <Pressable key={v} style={styles.chip} onPress={() => setBigEmiExtra(v)}>
+                <Text style={styles.chipText}>+{formatCompactINR(v).replace('₹', '')}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {bigEmiExtra > 0 && (
+            <View style={styles.bigEmiResultRow}>
+              <Text style={styles.bigEmiResultText}>
+                Save {formatCompactINR(bigEmiSaved)} · ends {bigEmiEarly.y}y {bigEmiEarly.m}m early
+              </Text>
+            </View>
+          )}
         </View>
 
-        {bigEmiExtra > 0 && (
-          <View style={styles.bigEmiResultRow}>
-            <Text style={styles.bigEmiResultText}>
-              Save {formatCompactINR(bigEmiSaved)} · ends {bigEmiEarly.y}y {bigEmiEarly.m}m early
-            </Text>
-          </View>
-        )}
-      </View>
-
-      <Pressable style={styles.planLink} onPress={() => requirePro('Prepayment planner', () => setPhase('prepay'))}>
-        <Text style={styles.planLinkText}>Plan my own prepayments</Text>
-        {locked && (
-          <View style={styles.proBadgeSmall}>
-            <Text style={styles.proBadgeSmallText}>PRO</Text>
-          </View>
-        )}
-      </Pressable>
-
-      <View style={styles.bottomActionsRow}>
-        <Pressable style={styles.secondaryButton}>
-          <Text style={styles.secondaryButtonText}>💾 Save</Text>
+        <Pressable style={styles.planLink} onPress={() => requirePro('Prepayment planner', () => setPhase('prepay'))}>
+          <Text style={styles.planLinkText}>Plan my own prepayments</Text>
+          {locked && (
+            <View style={styles.proBadgeSmall}>
+              <Text style={styles.proBadgeSmallText}>PRO</Text>
+            </View>
+          )}
         </Pressable>
-        <Pressable style={styles.ctaButtonSmall} onPress={() => setPhase('share')}>
-          <Text style={styles.ctaButtonSmallText}>⬆ Share the shock</Text>
-        </Pressable>
-      </View>
 
-      <Text style={styles.disclaimer}>Estimates only. Check prepayment charges with your lender.</Text>
-    </Screen>
+        <View style={styles.bottomActionsRow}>
+          <Pressable style={styles.secondaryButton}>
+            <Text style={styles.secondaryButtonText}>💾 Save</Text>
+          </Pressable>
+          <Pressable style={styles.ctaButtonSmall} onPress={() => setPhase('share')}>
+            <Text style={styles.ctaButtonSmallText}>⬆ Share the shock</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.disclaimer}>Estimates only. Check prepayment charges with your lender.</Text>
+      </Screen>
+      <ResultBanner />
+    </View>
   );
 }
 
