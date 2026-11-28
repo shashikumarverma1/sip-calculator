@@ -1,6 +1,19 @@
 // Extends app.json with values that come from the environment (.env locally, EAS env on builds).
+const fs = require('fs');
+const path = require('path');
 
-const ADMOB_APP_ID = process.env.ADMOB_APP_ID;
+/** Reads KEY=value from .env directly. EAS CLI evaluates this config with .env loading turned off
+ * (EXPO_NO_DOTENV=1), e.g. for `eas env:push`, so process.env alone isn't enough. */
+function readDotEnv(key) {
+  try {
+    const match = fs.readFileSync(path.join(__dirname, '.env'), 'utf8').match(new RegExp(`^${key}=(.*)$`, 'm'));
+    return match ? match[1].trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const ADMOB_APP_ID = process.env.ADMOB_APP_ID || readDotEnv('ADMOB_APP_ID');
 
 // A missing or malformed App ID makes the Google Mobile Ads SDK crash the app on launch, so fail the
 // build/config instead of shipping that.
